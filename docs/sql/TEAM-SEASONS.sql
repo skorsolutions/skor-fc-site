@@ -98,7 +98,7 @@ create policy "Season comment audience" on public.player_match_comments as restr
 create policy "Season reaction audience" on public.player_match_reactions as restrictive for select to authenticated using(public.can_access_match_season(match_id));
 
 create function skor_private.season_public_players(sid uuid)
- returns table(player_key text,display_name text,jersey_number integer,position text,bio text,photo_url text,sort_order integer,is_new boolean,created_at timestamptz)
+ returns table(player_key text,display_name text,jersey_number integer,"position" text,bio text,photo_url text,sort_order integer,is_new boolean,created_at timestamptz)
  language sql stable set search_path='' as $$
  select s.player_key,s.display_name,s.jersey_number,s.position,s.bio,s.photo_url,s.sort_order,false,null::timestamptz
  from skor_private.season_roster_snapshots s join skor_private.team_seasons ts on ts.group_id=s.group_id and ts.archived where s.group_id=sid
@@ -194,7 +194,7 @@ AS $function$
            coalesce(nullif(trim(m.man_of_match_roster_player_number),''),nullif(trim(m.man_of_match_player_number),'')),
            m.man_of_match_player_name, 'motm'
     from public.matches m
-    where m.published = true
+    where m.published = true and m.season_id=p_season_id
       and coalesce(nullif(trim(m.man_of_match_player_name),''),nullif(trim(m.man_of_match_player_number),''),nullif(trim(m.man_of_match_roster_player_number),''),m.man_of_match_player_key) is not null
   ), resolved as (
     select p.player_key,
