@@ -6,7 +6,8 @@
 <meta name="skor-build" content="players-v58.28-optional-squad-numbers">
 <title>SKOR FC | Squad</title>
 <meta name="description" content="Meet the SKOR FC squad — Over 30 soccer in Roswell, Georgia.">
-<meta name="skor-build" content="public-shared-data-v58.43-private-discipline">
+<meta name="skor-build" content="public-roster-v58.44-seasons">
+<link rel="stylesheet" href="team-seasons.css?v=58.44">
 <style>
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -165,7 +166,8 @@ background:linear-gradient(135deg,#5e0a1e,#a81839);font-size:42px;font-weight:95
       <div class="eyebrow">Roswell, Georgia · Established 2026</div>
       <h1>THE <span>SQUAD.</span></h1>
       <p>Meet the players representing SKOR FC. Player profiles intentionally display first names only.</p>
-      <div class="count" id="rosterCount">19 PLAYERS · 2026 ROSTER</div>
+      <h2 id="publicSeasonTitle">Fall 2026 roster</h2><div id="publicSeasonPicker" class="season-panel"></div>
+      <div class="count" id="rosterCount">19 PLAYERS · FALL 2026 ROSTER</div>
     </div>
   </section>
 
@@ -625,11 +627,13 @@ background:linear-gradient(135deg,#5e0a1e,#a81839);font-size:42px;font-weight:95
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="team-seasons.js?v=58.44"></script>
 <script>
 const SUPABASE_URL = "https://qwyhcezlgdkzzckysqxi.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable__mYuE5SjQoNrhr6Gtur9Kw_8ifXNFU3";
 const statsDb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
+const seasonView=window.SKORTeamSeasons.mountPublic({client:statsDb,rootId:'publicSeasonPicker',onChange:season=>{if(!season){roster=[];document.getElementById('publicSeasonTitle').textContent='No public season roster';renderRosterCards();return;}roster=season.players.map(p=>({player_key:p.player_key,number:p.jersey_number==null?'TBD':String(p.jersey_number),name:p.display_name,position:p.position,bio:p.bio,is_new:p.is_new,photo_url:p.photo_url}));document.getElementById('publicSeasonTitle').textContent=season.name+' roster';renderRosterCards();void loadSeasonStats();}});
 const FALLBACK_ROSTER = [
   {player_key:"2-Ivan",number:"2",name:"Ivan",position:"Defence",bio:"Bio pending.",is_new:true},
   {player_key:"9-Andres",number:"9",name:"Andres",position:"Midfield / Forward",bio:"Bio pending.",is_new:true},
@@ -657,10 +661,11 @@ let roster=[...FALLBACK_ROSTER];
 function rosterEsc(v){return String(v??"").replace(/[&<>"']/g,s=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[s]));}
 function rosterInitial(v){return String(v||"?").trim().charAt(0).toUpperCase()||"?";}
 function renderRosterCards(){
-  const grid=document.getElementById("squadGrid"),count=document.getElementById("rosterCount");if(!grid)return;if(count)count.textContent=`${roster.length} PLAYER${roster.length===1?"":"S"} · 2026 ROSTER`;
+  const grid=document.getElementById("squadGrid"),count=document.getElementById("rosterCount");if(!grid)return;if(count)count.textContent=`${roster.length} PLAYER${roster.length===1?"":"S"} · ${typeof seasonView!=="undefined"&&seasonView.selected()?seasonView.selected().name.toUpperCase():"FALL 2026"} ROSTER`;
   grid.innerHTML=roster.map(p=>`<article class="player-card"><div class="player-photo" aria-label="${rosterEsc(p.name)}"><div class="player-number-bg${p.number==='TBD'?' number-pending':''}">${rosterEsc(p.number)}</div>${p.photo_url?`<img class="public-player-photo" src="${rosterEsc(p.photo_url)}" alt="${rosterEsc(p.name)}">`:''}<div class="player-avatar">${rosterEsc(rosterInitial(p.name))}</div>${p.is_new?'<span class="new-badge">NEW PLAYER</span>':'<span class="photo-pending">PHOTO PENDING</span>'}</div><div class="player-details"><div class="shirt">${p.number==="TBD"?"TBD":"#"+rosterEsc(p.number)}</div><h2>${rosterEsc(p.name)}</h2><div class="position">${rosterEsc(p.position||"Player")}</div><p>${rosterEsc(p.bio||"Bio pending.")}</p><div class="player-stats" data-player-key="${rosterEsc(p.player_key)}" data-player-number="${rosterEsc(p.number)}" data-player-name="${rosterEsc(p.name)}"><div class="player-stat"><strong data-stat="goals">0</strong><span>Goals</span></div><div class="player-stat"><strong data-stat="assists">0</strong><span>Assists</span></div><div class="player-stat"><strong data-stat="motm">0</strong><span>MOTM</span></div></div></div></article>`).join("");
 }
 async function loadPublicRoster(){
+  if(typeof seasonView!=="undefined"){await seasonView.refresh();return;}
   try{const {data,error}=await statsDb.from("public_roster").select("player_key,display_name,jersey_number,position,bio,is_new,photo_url,sort_order,created_at").order("sort_order",{ascending:true}).order("created_at",{ascending:true});if(error)throw error;if(data?.length){roster=data.map(p=>({player_key:p.player_key,number:p.jersey_number==null?"TBD":String(p.jersey_number),name:p.display_name,position:p.position||"Player",bio:p.bio||"Bio pending.",is_new:!!p.is_new,photo_url:p.photo_url||null}));renderRosterCards();}}catch(err){console.info("Using built-in roster fallback:",err?.message||err);renderRosterCards();}
 }
 
@@ -696,7 +701,8 @@ function bestPlayer(stats,field){
 async function loadSeasonStats(){
   const status=document.getElementById("statsStatus");
   try{
-    const {data,error}=await statsDb.rpc("get_public_player_season_stats");
+    if(typeof seasonView!=="undefined"&&!seasonView.selected()){status.textContent="No public season stats available";return;}
+    const {data,error}=typeof seasonView!=="undefined"&&seasonView.selected()?{data:seasonView.selected().stats,error:null}:await statsDb.rpc("get_public_player_season_stats");
     if(error) throw error;
     const summary=data||{}, totals=summary.totals||{};
     const stats=new Map();

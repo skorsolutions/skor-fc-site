@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.SKOR_PLAYWRIGHT_PATH || "playwright");
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+const awaitFileSeasons=await readFile(new URL("../team-seasons.js",import.meta.url),"utf8");
 const clock = await readFile(new URL("../public-match-clock.js", import.meta.url), "utf8");
 const fixture = {
   id: "00000000-0000-4000-8000-000000000123", slug: "fixture-new-playoff",
@@ -37,6 +38,7 @@ window.supabase = {createClient() {
 `;
 const server = createServer((req,res)=>{
   res.setHeader("Content-Type", req.url.startsWith("/public-match-clock.js") ? "text/javascript" : "text/html");
+  if(req.url.startsWith("/team-seasons.js")){res.setHeader("Content-Type","text/javascript");res.end(awaitFileSeasons);return;}
   res.end(req.url.startsWith("/public-match-clock.js") ? clock : html);
 });
 await new Promise(r=>server.listen(0,"127.0.0.1",r));
@@ -99,7 +101,7 @@ try {
     let ready=false;
     for(let attempt=0;attempt<4;attempt++){
       await page.goto(process.env.SKOR_HOME_LIVE+"?home-check="+Date.now(),{waitUntil:"networkidle"});
-      ready=await page.locator('meta[name="skor-build"]').getAttribute("content")==="public-home-v58.39-match-periods";
+      ready=await page.locator('meta[name="skor-build"]').getAttribute("content")==="public-home-v58.44-seasons";
       if(ready)break;
       await page.waitForTimeout(10000);
     }

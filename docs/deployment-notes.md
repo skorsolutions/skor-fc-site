@@ -1,3 +1,14 @@
+# v58.44 — Seasons, selected rosters and historical teams (prepared; NOT DEPLOYED)
+
+2026-12-11 UTC. User requested a season management area, Fall 2026 labeling/history, individual Spring 2027 selection and season-specific portal access without disabling older logins.
+
+- New season management in Roster reuses the existing payment season/membership source. Fall remains current initially; Spring 2027 is empty/private until players are selected. Future season creation starts empty. Current activation publishes the selected roster and snapshots the previous public team for archive browsing.
+- Public homepage/Squad/Players label the selected season roster and support historical selection with season-scoped public stats; private seasons, contacts, ledger data and public cards remain excluded.
+- Player and guest portals show only their own season areas, announcements and personal season stats; prior logins/history persist. Database membership guards cover upcoming games, RSVP, feedback/chat and reactions, not just UI hiding. Public Final lineup/schedule publication remains explicit.
+- Captain Schedule and Announcements gain explicit season/audience selectors; season match links synchronize with Payments. Only available-player choices filter by season; historical identity resolution, TEMP fill-ins and TBD numbers remain.
+- Proposed SQL: docs/sql/TEAM-SEASONS.sql. New private lifecycle/snapshot/receipt tables, match/announcement season IDs, guarded APIs/RLS, exact replay/concurrency and membership-aware existing player APIs. Legacy non-event fixtures and current paid memberships become the initial Fall context; no fees, payments, identities or access states are invented/changed. No production SQL applied.
+- Source scope: Captain/Player Portal, Home/Squad/Players, shared season module/styles, exact SQL, unit/browser/DB fixtures, workflow/package and docs. Existing tests plus new season controller tests pass locally; disposable database/native browser CI pending. [TEAM-SEASONS.md](TEAM-SEASONS.md) documents details and limits.
+
 # v58.43 — Final scores, penalty results and private discipline (deployed)
 
 Approved 2026-11-15; frontend verified 2026-11-16 UTC. User requested penalty-win labels, public final scores and no public cards, superseding the former no-final-score presentation.

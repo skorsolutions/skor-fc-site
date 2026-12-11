@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="skor-build" content="captain-portal-v58.43-match-results" />
-  <title>SKOR FC Admin | Captain Portal v58.43</title>
+  <meta name="skor-build" content="captain-portal-v58.44-seasons" />
+  <title>SKOR FC Admin | Captain Portal v58.44</title>
   <link rel="stylesheet" href="captain-notebook.css" />
   <link rel="stylesheet" href="jerseys.css?v=58.4" />
   <link rel="stylesheet" href="equipment.css?v=58.5" />
@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="post-match-entry.css?v=58.41" />
   <link rel="stylesheet" href="match-tiebreaks.css?v=58.42" />
   <link rel="stylesheet" href="match-results.css?v=58.43" />
+  <link rel="stylesheet" href="team-seasons.css?v=58.44" />
   <link rel="stylesheet" href="substitution-alarm.css?v=58.21" />
   <link rel="stylesheet" href="strategy.css?v=58.35" />
   <link rel="stylesheet" href="opponents.css?v=58.37" />
@@ -1907,7 +1908,7 @@ body.viewer-mode .nav button[data-view="opponents"]{display:none!important}
       <button data-view="payments">$ <span>Payments</span></button>
       <button data-view="sponsors">◇ <span>Sponsors</span></button>
     </div>
-    <div class="aside-bottom">SKOR FC Captain Portal • Build v58.43</div>
+    <div class="aside-bottom">SKOR FC Captain Portal • Build v58.44</div>
   </aside>
 
   <main>
@@ -2583,6 +2584,7 @@ body.viewer-mode .nav button[data-view="opponents"]{display:none!important}
         <div class="notice">Live mode: announcements are stored in Supabase and published to skorfc.net.</div>
         <div class="form-status" id="announcementDraftStatus"></div>
         <form class="form" id="announcementForm">
+<label>Announcement audience<select id="aSeason"><option value="">Public homepage / general announcement</option></select></label><p class="sub">A season announcement is private to its selected players and captains. General announcements are public.</p>
           <div class="fieldrow">
             <div><label>Type</label><select id="aType"><option>Team</option><option>Practice</option><option>Match</option><option>Fees</option><option>Field Change</option></select></div>
             <div><label>Publish date</label><input id="aDate" type="date" required></div>
@@ -2623,6 +2625,7 @@ body.viewer-mode .nav button[data-view="opponents"]{display:none!important}
           <h2>Match Schedule</h2>
           <div class="sub">Any approved captain can add a match or edit organizer changes. Updates publish to the homepage and Match Center.</div>
           <form class="form" id="matchScheduleForm">
+<label>Season<select id="scheduleSeason"><option value="">No season / special event</option></select></label>
             <input type="hidden" id="scheduleMatchId">
             <div class="fieldrow">
               <div><label>SKOR FC is</label><select id="scheduleSide"><option value="home">Home</option><option value="away">Away</option></select></div>
@@ -2653,6 +2656,7 @@ body.viewer-mode .nav button[data-view="opponents"]{display:none!important}
     </section>
 
     <section class="view" id="roster">
+      <div id="teamSeasons" class="panel season-panel"></div>
       <div class="guest-tabs" role="tablist" aria-label="Player directory"><button class="btn btn-light" type="button" data-roster-tab="regular" role="tab" aria-selected="true">Regular roster</button><button class="btn btn-light" type="button" data-roster-tab="guests" role="tab" aria-selected="false">Guest / TEMP directory</button></div>
       <div id="regularRosterWorkspace">
       <div class="content-grid roster-admin-grid">
@@ -2733,8 +2737,8 @@ body.viewer-mode .nav button[data-view="opponents"]{display:none!important}
         <div class="panel">
           <div class="roster-heading-row">
             <div>
-              <h2>Team Roster <span class="variation-count" id="rosterCount">0</span></h2>
-              <div class="sub">Shared roster for every approved captain. Active players feed Lineups and Game Day. Former players stay archived here so history can be preserved without occupying a current squad spot or jersey number.</div>
+              <h2>All Player Profiles <span class="variation-count" id="rosterCount">0</span></h2>
+              <div class="sub">Select season rosters above. These shared player identities keep each person’s login, earlier stats and jersey history together; use the access controls here only when you intend to disable a login.</div>
             </div>
             <button class="mini-btn" id="refreshRosterBtn" type="button">Refresh</button>
           </div>
@@ -3513,6 +3517,7 @@ body.viewer-mode .nav button[data-view="opponents"]{display:none!important}
   function id(p){ return p.player_key || p.id || (p.number+"-"+p.name); }
   function player(pid){ return roster.find(p=>id(p)===pid); }
   function selectableRoster(){ return roster.filter(p=>!p.archived); }
+  function seasonRoster(){return selectableRoster().filter(p=>window.SKORTeamSeasonManager?.allowedPlayer(id(p),eventKey())!==false);}
   function primaryJerseyLabel(p){ return p?.temp ? (Number.isInteger(Number(p.number))&&Number(p.number)>0?String(Number(p.number)):"TEMP") : window.SKORMatchJerseys.label(window.SKORMatchJerseys.resolve(state,id(p),p?.number)); }
   function keeperDetails(p){return window.SKORKeeperPlan.details(state,id(p),primaryJerseyLabel(p));}
   function jerseyLabel(p){return keeperDetails(p).number;}
@@ -4263,7 +4268,7 @@ body.viewer-mode .nav button[data-view="opponents"]{display:none!important}
     const pool=document.getElementById("lineupPlayerPool");
     if(!pool)return;
     const count=document.querySelector("#lineups .v19-lineup-count");
-    const choices=selectableRoster();
+    const choices=seasonRoster();
     if(count)count.textContent=choices.length;
     const used=new Set([...allFieldPlayerIds(), ...state.bench]);
     pool.innerHTML=choices.map(p=>{
@@ -4430,7 +4435,7 @@ body.viewer-mode .nav button[data-view="opponents"]{display:none!important}
   function depthOptions(selectedIds){
     const selected=new Set(selectedIds||[]);
     return '<option value="">+ Add player to this position</option>'+
-      selectableRoster().filter(p=>!selected.has(id(p))).map(p=>'<option value="'+esc(id(p))+'">'+esc(playerListLabel(p))+'</option>').join('');
+      seasonRoster().filter(p=>!selected.has(id(p))).map(p=>'<option value="'+esc(id(p))+'">'+esc(playerListLabel(p))+'</option>').join('');
   }
   function renderDepth(){
     const grid=document.getElementById('lineupDepthGrid'); if(!grid)return;
@@ -5528,7 +5533,7 @@ body.viewer-mode .nav button[data-view="opponents"]{display:none!important}
   loadDraft();
   renderEventOptions();
   renderAll();
-  markStatus("Captain Portal v58.43 ready. Check your captain inbox on Dashboard.");
+  markStatus("Captain Portal v58.44 ready. Check your captain inbox on Dashboard.");
 
   window.SKORLineup={
     setRoster,
@@ -5572,6 +5577,7 @@ body.viewer-mode .nav button[data-view="opponents"]{display:none!important}
 <script src="guest-profiles.js?v=58.33"></script>
 <script src="post-match-entry.js?v=58.41"></script>
 <script src="match-tiebreaks.js?v=58.43"></script>
+<script src="team-seasons.js?v=58.44"></script>
 <script src="substitution-alarm.js?v=58.21"></script>
 <script src="opponent-scouting.js?v=58.37"></script>
 <script src="opponents.js?v=58.37"></script>
@@ -5599,7 +5605,14 @@ const teamDues=window.SKORTeamDues.mount({rootId:'captainDues',client:sb,canWrit
   document.getElementById('duesDashboardCount').textContent=mm?mm.filter(m=>m.active&&m.balance_cents>0).length:'—';
   document.getElementById('duesDashboardCount').title=snapshot?'Ledger updated '+new Date(snapshot.as_of).toLocaleString():'Ledger unavailable';
   document.querySelectorAll('[data-dues-roster]').forEach(host=>host.innerHTML=rosterDuesContent(host.dataset.duesRoster));
+  if(captainActivityUser)void window.SKORTeamSeasonManager?.load();
 }});
+const teamSeasons=window.SKORTeamSeasons.mountCaptain({client:sb,getContext:()=>({userId:captainActivityUser,canUse:!!captainActivityUser,canWrite:portalCanWrite()}),onChanged:()=>{syncSeasonSelectors();window.SKORLineup?.setRoster(TEAM_ROSTER);}});
+window.SKORTeamSeasonManager=teamSeasons;
+function syncSeasonSelectors(){
+ const seasons=teamSeasons.seasons();
+ for(const id of ['aSeason','scheduleSeason']){const el=document.getElementById(id);if(!el)continue;const prior=el.value,had=el.dataset.seasonsReady;el.innerHTML=(id==='aSeason'?'<option value="">Public homepage / general announcement</option>':'<option value="">No season / special event</option>')+seasons.map(s=>`<option value="${s.id}">${gdEsc(s.name)}${s.archived?' · Historical':''}</option>`).join('');el.value=seasons.some(s=>s.id===prior)?prior:had?'':seasons.find(s=>s.is_current)?.id||'';el.dataset.seasonsReady='true';}
+}
 function renderRosterDues(playerId){return '<span class="roster-dues-wrap" data-dues-roster="'+rosterEsc(playerId)+'">'+rosterDuesContent(playerId)+'</span>';}
 function rosterDuesContent(playerId){
   const g=TEAM_DUES_SNAPSHOT?.groups.find(g=>g.is_current);
@@ -5667,6 +5680,7 @@ function showLogin(){
   window.SKORStrategy?.lockBoard();
   window.SKORStrategy?.cancelClone();
   substitutionAlarm?.stop('Alarm off · Signed out.');
+  teamSeasons?.clear();
   captainInbox?.clear();
   teamDues?.clear();
   guestDirectory?.clear();
@@ -5703,6 +5717,7 @@ function showDashboard(user,access){
   loadTeamRoster();
   loadTeamFields().then(()=>loadScheduleManager());
   loadGameDayMatches();
+  void teamSeasons.start();
   if(portalCanWrite())void captainInbox?.start(user.id);else captainInbox?.clear();
   if(portalCanWrite()){void teamDues?.start(user.id);void guestDirectory?.start(user.id);}else{teamDues?.clear();guestDirectory?.clear();}
   window.SKORJerseys?.init();
@@ -5764,6 +5779,7 @@ logoutBtn.addEventListener("click", async ()=>{
   window.SKORStrategy?.lockBoard();
   window.SKORStrategy?.cancelClone();
   substitutionAlarm?.stop('Alarm off · Signed out.');
+  teamSeasons?.clear();
   captainInbox?.clear();
   teamDues?.clear();
   guestDirectory?.clear();
@@ -5919,7 +5935,7 @@ function playerValue(p){return `roster|${p.number??""}|${p.name}|${p.player_key|
 function tempPlayerValue(p){return `temp|${p.id}`;}
 function rosterOptions(includeNone=false){
   const first=includeNone?'<option value="">Unassisted / No assist</option>':'<option value="">Select player…</option>';
-  const roster='<optgroup label="Roster">'+ROSTER.filter(p=>!window.SKORGuestProfiles?.captain?.isMatchAlias(p.player_key,gameDaySelected?.id)).map(p=>`<option value="${gdEsc(playerValue(p))}">${window.SKORMatchJerseys.label(window.SKORMatchJerseys.resolve(PRODUCTION_GAMEPLAN?.state,p.player_key,p.number))} ${gdEsc(p.name)}</option>`).join("")+'</optgroup>';
+  const roster='<optgroup label="Roster">'+ROSTER.filter(p=>window.SKORTeamSeasonManager?.allowedPlayer(p.player_key,gameDaySelected?.id)!==false&&!window.SKORGuestProfiles?.captain?.isMatchAlias(p.player_key,gameDaySelected?.id)).map(p=>`<option value="${gdEsc(playerValue(p))}">${window.SKORMatchJerseys.label(window.SKORMatchJerseys.resolve(PRODUCTION_GAMEPLAN?.state,p.player_key,p.number))} ${gdEsc(p.name)}</option>`).join("")+'</optgroup>';
   const temps=MATCH_TEMP_PLAYERS.length?'<optgroup label="Match Fill-ins / TEMP">'+MATCH_TEMP_PLAYERS.map(p=>`<option value="${gdEsc(tempPlayerValue(p))}">${p.jersey_number?`#${p.jersey_number} ${gdEsc(p.display_name)} · TEMP`:`TEMP — ${gdEsc(p.display_name)}`}</option>`).join("")+'</optgroup>':'';
   const assigned=new Set(ROSTER.map(p=>Number(p.number)));
   const availableExtras=EXTRA_JERSEY_NUMBERS.filter(n=>!assigned.has(Number(n)));
@@ -7671,7 +7687,7 @@ async function loadScheduleManager(){
   practiceList.innerHTML='<div class="sub">Loading practices…</div>';matchScheduleList.innerHTML='<div class="sub">Loading matches…</div>';
   const [p,m]=await Promise.all([
     sb.from("practices").select("id,title,starts_at,location,notes,published,created_at").order("starts_at",{ascending:true}),
-    sb.from("matches").select("id,slug,kickoff,arrival_at,home_team,away_team,location,status,published,home_logo,away_logo").order("kickoff",{ascending:true})
+    sb.from("matches").select("id,slug,kickoff,arrival_at,season_id,home_team,away_team,location,status,published,home_logo,away_logo").order("kickoff",{ascending:true})
   ]);
   if(p.error){practiceList.innerHTML=`<div class="form-status err">Could not load practices: ${scheduleEsc(p.error.message)}</div>`;}else{schedulePractices=p.data||[];renderPracticeManager();}
   if(m.error){matchScheduleList.innerHTML=`<div class="form-status err">Could not load matches: ${scheduleEsc(m.error.message)}</div>`;}else{scheduleMatches=m.data||[];window.SKORLineup?.setEvents(scheduleMatches,true);renderMatchManager();}
@@ -7754,12 +7770,12 @@ document.getElementById("scheduleOpponent").addEventListener("change",syncMatchO
 document.getElementById("scheduleLocation").addEventListener("change",syncMatchOtherFields);
 document.getElementById("scheduleDate").addEventListener("change",syncScheduleArrival);
 document.getElementById("scheduleTime").addEventListener("change",syncScheduleArrival);
-function resetMatchScheduleForm(){matchScheduleForm.reset();document.getElementById("scheduleArrival").value="";document.getElementById("scheduleOtherOpponent").value="";document.getElementById("scheduleOtherLocation").value="";syncMatchOtherFields();document.getElementById("scheduleMatchId").value="";document.getElementById("scheduleStatus").value="scheduled";document.getElementById("scheduleMatchSave").textContent="Add Match";document.getElementById("scheduleMatchCancel").style.display="none";}
-window.editScheduledMatch=function(id){if(!portalCanWrite()){viewerBlocked("edit matches");return;}const m=scheduleMatches.find(x=>x.id===id);if(!m)return;const t=localParts(m.kickoff);const home=m.home_team==="SKOR FC";document.getElementById("scheduleMatchId").value=m.id;document.getElementById("scheduleSide").value=home?"home":"away";setMatchDropdown("scheduleOpponent","scheduleOtherOpponentWrap","scheduleOtherOpponent",home?m.away_team:m.home_team);document.getElementById("scheduleDate").value=t.date;document.getElementById("scheduleTime").value=t.time;syncScheduleArrival();setMatchDropdown("scheduleLocation","scheduleOtherLocationWrap","scheduleOtherLocation",m.location||"");document.getElementById("scheduleStatus").value=m.status||"scheduled";document.getElementById("scheduleMatchSave").textContent="Save Match Changes";document.getElementById("scheduleMatchCancel").style.display="inline-flex";matchScheduleForm.scrollIntoView({behavior:"smooth",block:"start"});};
+function resetMatchScheduleForm(){const sid=document.getElementById("scheduleSeason").value;matchScheduleForm.reset();document.getElementById("scheduleSeason").value=sid;document.getElementById("scheduleArrival").value="";document.getElementById("scheduleOtherOpponent").value="";document.getElementById("scheduleOtherLocation").value="";syncMatchOtherFields();document.getElementById("scheduleMatchId").value="";document.getElementById("scheduleStatus").value="scheduled";document.getElementById("scheduleMatchSave").textContent="Add Match";document.getElementById("scheduleMatchCancel").style.display="none";}
+window.editScheduledMatch=function(id){if(!portalCanWrite()){viewerBlocked("edit matches");return;}const m=scheduleMatches.find(x=>x.id===id);if(!m)return;const t=localParts(m.kickoff);const home=m.home_team==="SKOR FC";document.getElementById("scheduleMatchId").value=m.id;document.getElementById("scheduleSide").value=home?"home":"away";setMatchDropdown("scheduleOpponent","scheduleOtherOpponentWrap","scheduleOtherOpponent",home?m.away_team:m.home_team);document.getElementById("scheduleDate").value=t.date;document.getElementById("scheduleTime").value=t.time;syncScheduleArrival();setMatchDropdown("scheduleLocation","scheduleOtherLocationWrap","scheduleOtherLocation",m.location||"");document.getElementById("scheduleStatus").value=m.status||"scheduled";document.getElementById("scheduleSeason").value=m.season_id||"";document.getElementById("scheduleMatchSave").textContent="Save Match Changes";document.getElementById("scheduleMatchCancel").style.display="inline-flex";matchScheduleForm.scrollIntoView({behavior:"smooth",block:"start"});};
 window.toggleScheduledMatch=async function(id,published){if(!portalCanWrite()){viewerBlocked("publish or hide matches");return;}const {error}=await sb.from("matches").update({published}).eq("id",id);if(error)return alert("Could not update match: "+error.message);await loadScheduleManager();await loadGameDayMatches(id);};
 window.deleteScheduledMatch=async function(id){if(!portalCanWrite()){viewerBlocked("delete matches");return;}const hasEvents=gameDayMatches.some(m=>m.id===id)&&gameDayEvents.some(e=>e.match_id===id);if(!confirm(hasEvents?"This match may already contain Game Day events. Delete it anyway?":"Delete this match?"))return;const {error}=await sb.from("matches").delete().eq("id",id);if(error)return alert("Could not delete match: "+error.message);await loadScheduleManager();await loadGameDayMatches();};
 document.getElementById("scheduleMatchCancel").addEventListener("click",resetMatchScheduleForm);
-matchScheduleForm.addEventListener("submit",async e=>{e.preventDefault();if(!portalCanWrite()){viewerBlocked("save matches");return;}const id=document.getElementById("scheduleMatchId").value,side=document.getElementById("scheduleSide").value,opponent=getMatchDropdownValue("scheduleOpponent","scheduleOtherOpponent"),date=document.getElementById("scheduleDate").value,time=document.getElementById("scheduleTime").value,arrival_at=arrivalIso45(date,time),location=getMatchDropdownValue("scheduleLocation","scheduleOtherLocation"),status=document.getElementById("scheduleStatus").value;if(!opponent||!date||!time||!location)return alert("Add opponent, date, kickoff time and location.");const home_team=side==="home"?"SKOR FC":opponent,away_team=side==="home"?opponent:"SKOR FC",kickoff=localIso(date,time);const {data:{user}}=await sb.auth.getUser();let payload={kickoff,arrival_at,home_team,away_team,location,status,published:true,home_logo:logoForTeam(home_team),away_logo:logoForTeam(away_team)};let result;if(id){result=await sb.from("matches").update(payload).eq("id",id);}else{payload.slug=`${date}-${slugBase(opponent)}`;payload.created_by=user?.id||null;result=await sb.from("matches").insert(payload);if(result.error&&String(result.error.message).toLowerCase().includes("duplicate")){payload.slug=`${date}-${slugBase(opponent)}-${Date.now().toString().slice(-5)}`;result=await sb.from("matches").insert(payload);}}if(result.error){setScheduleMessage("scheduleMatchStatus","Could not save match: "+result.error.message,false);return;}setScheduleMessage("scheduleMatchStatus",id?"Match updated everywhere.":"Match added and published.",true);resetMatchScheduleForm();await loadScheduleManager();await loadGameDayMatches();});
+matchScheduleForm.addEventListener("submit",async e=>{e.preventDefault();if(!portalCanWrite()){viewerBlocked("save matches");return;}const id=document.getElementById("scheduleMatchId").value,side=document.getElementById("scheduleSide").value,opponent=getMatchDropdownValue("scheduleOpponent","scheduleOtherOpponent"),date=document.getElementById("scheduleDate").value,time=document.getElementById("scheduleTime").value,arrival_at=arrivalIso45(date,time),location=getMatchDropdownValue("scheduleLocation","scheduleOtherLocation"),status=document.getElementById("scheduleStatus").value;if(!opponent||!date||!time||!location)return alert("Add opponent, date, kickoff time and location.");const home_team=side==="home"?"SKOR FC":opponent,away_team=side==="home"?opponent:"SKOR FC",kickoff=localIso(date,time);const {data:{user}}=await sb.auth.getUser();let payload={season_id:document.getElementById("scheduleSeason").value||null,kickoff,arrival_at,home_team,away_team,location,status,published:true,home_logo:logoForTeam(home_team),away_logo:logoForTeam(away_team)};let result;if(id){result=await sb.from("matches").update(payload).eq("id",id);}else{payload.slug=`${date}-${slugBase(opponent)}`;payload.created_by=user?.id||null;result=await sb.from("matches").insert(payload);if(result.error&&String(result.error.message).toLowerCase().includes("duplicate")){payload.slug=`${date}-${slugBase(opponent)}-${Date.now().toString().slice(-5)}`;result=await sb.from("matches").insert(payload);}}if(result.error){setScheduleMessage("scheduleMatchStatus","Could not save match: "+result.error.message,false);return;}setScheduleMessage("scheduleMatchStatus",id?"Match updated everywhere.":"Match added and published.",true);resetMatchScheduleForm();await loadScheduleManager();await loadGameDayMatches();});
 
 
 const form=document.getElementById("announcementForm");
@@ -7770,7 +7786,7 @@ async function loadAnnouncements(){
 
   const { data:items, error } = await sb
     .from("announcements")
-    .select("id,type,publish_date,title,body,active,created_at")
+    .select("id,type,publish_date,title,body,active,created_at,season_id")
     .order("publish_date",{ascending:false})
     .order("created_at",{ascending:false});
 
@@ -7791,7 +7807,7 @@ async function loadAnnouncements(){
   list.innerHTML=items.map(a=>`
     <div class="announcement-item">
       <strong>${escapeHtml(a.title)}</strong>
-      <small>${escapeHtml(a.type)} • ${escapeHtml(a.publish_date || "No date")} • ${a.active ? "Published" : "Hidden"}</small>
+      <small>${escapeHtml(a.type)} • ${escapeHtml(a.publish_date || "No date")} • ${a.active ? "Published" : "Hidden"} • ${a.season_id?"Season members only":"Public homepage"}</small>
       <div style="margin-top:6px;color:#555">${escapeHtml(a.body)}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
         <button class="btn btn-light" type="button" onclick="toggleAnnouncement('${a.id}',${!a.active})">${a.active ? "Hide" : "Publish"}</button>
@@ -7825,6 +7841,7 @@ form.addEventListener("submit",async e=>{
   e.preventDefault();
   if(!portalCanWrite()){viewerBlocked("publish announcements");return;}
 
+  const audience=document.getElementById("aSeason").value;
   const title=document.getElementById("aTitle").value.trim();
   const body=document.getElementById("aBody").value.trim();
   const publishDate=document.getElementById("aDate").value;
@@ -7839,6 +7856,7 @@ form.addEventListener("submit",async e=>{
 
   const { data:{user} } = await sb.auth.getUser();
   const { error } = await sb.from("announcements").insert({
+    season_id:audience||null,
     type:document.getElementById("aType").value,
     publish_date:publishDate,
     title,
@@ -7856,6 +7874,7 @@ form.addEventListener("submit",async e=>{
   }
 
   form.reset();
+  document.getElementById("aSeason").value=audience;
   document.getElementById("aDate").valueAsDate=new Date();
   const draftStatus=document.getElementById("announcementDraftStatus");
   if(draftStatus){draftStatus.textContent="";draftStatus.className="form-status";}
