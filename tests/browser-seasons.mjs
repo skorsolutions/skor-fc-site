@@ -2,7 +2,7 @@ import fs from 'node:fs';import http from 'node:http';import assert from 'node:a
 const require=createRequire(import.meta.url),{chromium}=require(process.env.SKOR_PLAYWRIGHT_PATH||'playwright');
 const boot=()=>{
  window.actor='captain';window.canWrite=true;window.calls=[];window.fault=false;window.receipts=new Map();
- window.dbData={seasons:[{id:'fall',name:'Fall 2026',is_current:true,archived:false,revision:0,public_roster:true},{id:'spring',name:'Spring 2027',is_current:false,archived:false,revision:0,public_roster:false}],members:[{season_id:'fall',player_id:'p1',active:true},{season_id:'fall',player_id:'p2',active:true}],players:[{id:'p1',player_key:'first',name:'First',number:7,active:true,portal_enabled:true},{id:'p2',player_key:'second',name:'Second',number:null,active:true,portal_enabled:true}],matches:[]};
+ window.dbData={seasons:[{id:'fall',name:'Fall 2026',is_current:true,archived:false,revision:0,public_roster:true},{id:'spring',name:'Spring 2027',tag:'Spring 2027',is_current:false,archived:false,revision:0,public_roster:false}],members:[{season_id:'fall',player_id:'p1',active:true},{season_id:'fall',player_id:'p2',active:true}],players:[{id:'p1',player_key:'first',name:'First',number:7,active:true,portal_enabled:true},{id:'p2',player_key:'second',name:'Second',number:null,active:true,portal_enabled:true}],matches:[]};
  const decorate=s=>({...s,players:dbData.players.filter(p=>dbData.members.some(m=>m.season_id===s.id&&m.player_id===p.id&&m.active)).map(p=>({player_key:p.player_key,display_name:p.name,jersey_number:p.number})),stats:{totals:{goals:0,assists:0,motm:0},players:[]},announcements:s.id==='spring'?[{id:'a',title:'Private Spring update',body:'Selected members only',publish_date:'2027-01-01'}]:[],matches:[]});
  window.client={auth:{getSession:async()=>({data:{session:{user:{id:actor}}}})},rpc:async(name,p)=>{
   if(name==='get_captain_seasons')return {data:structuredClone(dbData)};
@@ -26,7 +26,15 @@ const server=http.createServer((req,res)=>{res.setHeader('content-type','text/ht
 const browser=await chromium.launch({headless:true,executablePath:process.env.SKOR_CHROMIUM_EXECUTABLE||undefined});
 try{for(const viewport of [{width:390,height:844},{width:1440,height:1000}]){
  const page=await browser.newPage({viewport}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>manager.state().data);
- assert.match(await page.locator('#publicTitle').textContent(),/Fall 2026 roster/);await page.locator('[data-season-select]').selectOption('spring');
+ assert.match(await page.locator('#publicTitle').textContent(),/Fall 2026 roster/);
+ await page.locator('#teamSeasons details').last().locator('summary').click();
+ await page.locator('[data-season-new] input[name=name]').fill('Spring 2027');
+ await page.locator('[data-season-new] input[name=tag]').fill(' spring 2027 ');
+ await page.locator('[data-season-new] button:not([type=button])').click();
+ assert.equal(await page.locator('[data-open-existing]').innerText(),'Open Spring 2027 roster');
+ await page.locator('[data-open-existing]').click();
+ assert.equal(await page.locator('[data-season-select]').inputValue(),'spring');
+ assert.equal(await page.evaluate(()=>calls.length),0);
  assert.equal(await page.locator('[data-season-members] input:checked').count(),0,'Spring starts empty');await page.locator('[data-season-members] input[value=p2]').check();await page.evaluate(()=>fault=true);
  await page.locator('[data-season-members] button').click();await page.waitForFunction(()=>!manager.state().busy&&manager.state().message==='Fixture lost response');
  assert.equal(await page.locator('[data-season-members] input[value=p2]').isChecked(),true,'failed saves keep selected players');const request=await page.evaluate(()=>calls.at(-1).p_payload.request_id);
@@ -38,7 +46,7 @@ try{for(const viewport of [{width:390,height:844},{width:1440,height:1000}]){
  await page.locator('#publicPicker details > summary').click();await page.locator('[data-history-season=fall]').click();assert.match(await page.locator('#publicTitle').textContent(),/Fall 2026 roster/);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'phone layout fits');
  await page.evaluate(()=>{playerView.clear();actor='captain';});await page.locator('[data-season-select]').selectOption('spring');
- await page.locator('#teamSeasons details').last().locator('summary').click();await page.locator('[data-season-new] input[name=name]').fill('Summer 2027');await page.locator('[data-season-new] input[name=tag]').fill('Summer 2027');await page.locator('[data-season-new] button').click();await page.waitForFunction(()=>manager.state().data.seasons.some(s=>s.name==='Summer 2027'));
+ await page.locator('#teamSeasons details').last().locator('summary').click();await page.locator('[data-season-new] input[name=name]').fill('Summer 2027');await page.locator('[data-season-new] input[name=tag]').fill('Summer 2027');await page.locator('[data-season-new] button:not([type=button])').click();await page.waitForFunction(()=>manager.state().data.seasons.some(s=>s.name==='Summer 2027'));
  assert.equal(await page.locator('[data-season-members] input:checked').count(),0,'newly created seasons do not copy players');assert.deepEqual(errors,[]);await page.close();
 }console.log('Native seasons: phone/desktop empty Spring, selected roster, lost-reply retry and retained choices, activation, private member portal, Fall history, TBD and empty new-season creation pass.');}
 finally{await browser.close();await new Promise(r=>server.close(r));}
