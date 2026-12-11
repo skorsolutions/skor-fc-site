@@ -633,7 +633,7 @@ const SUPABASE_URL = "https://qwyhcezlgdkzzckysqxi.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable__mYuE5SjQoNrhr6Gtur9Kw_8ifXNFU3";
 const statsDb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
-const seasonView=window.SKORTeamSeasons.mountPublic({client:statsDb,rootId:'publicSeasonPicker',onChange:season=>{if(!season){roster=[];document.getElementById('publicSeasonTitle').textContent='No public season roster';renderRosterCards();return;}roster=season.players.map(p=>({player_key:p.player_key,number:p.jersey_number==null?'TBD':String(p.jersey_number),name:p.display_name,position:p.position,bio:p.bio,is_new:p.is_new,photo_url:p.photo_url}));document.getElementById('publicSeasonTitle').textContent=season.name+' roster';renderRosterCards();void loadSeasonStats();}});
+const seasonView=window.SKORTeamSeasons.mountPublic({client:statsDb,rootId:'publicSeasonPicker',onChange:season=>{if(!season){roster=[];document.getElementById('publicSeasonTitle').textContent='No public season roster';renderRosterCards();void loadSeasonStats();return;}roster=season.players.map(p=>({player_key:p.player_key,number:p.jersey_number==null?'TBD':String(p.jersey_number),name:p.display_name,position:p.position,bio:p.bio,is_new:p.is_new,photo_url:p.photo_url}));document.getElementById('publicSeasonTitle').textContent=season.name+' roster';renderRosterCards();void loadSeasonStats();}});
 const FALLBACK_ROSTER = [
   {player_key:"2-Ivan",number:"2",name:"Ivan",position:"Defence",bio:"Bio pending.",is_new:true},
   {player_key:"9-Andres",number:"9",name:"Andres",position:"Midfield / Forward",bio:"Bio pending.",is_new:true},
@@ -701,7 +701,7 @@ function bestPlayer(stats,field){
 async function loadSeasonStats(){
   const status=document.getElementById("statsStatus");
   try{
-    if(typeof seasonView!=="undefined"&&!seasonView.selected()){status.textContent="No public season stats available";return;}
+    if(typeof seasonView!=="undefined"&&!seasonView.selected()){for(const id of ['teamGoals','teamAssists','teamMotm'])document.getElementById(id).textContent='—';for(const id of ['goalLeader','assistLeader','motmLeader'])document.getElementById(id).textContent='—';for(const id of ['goalLeaderSub','assistLeaderSub','motmLeaderSub'])document.getElementById(id).textContent='No public season selected';document.getElementById('extraPlayerStats').classList.remove('show');document.getElementById('extraPlayerStatsBody').innerHTML='';status.textContent="No public season stats available";return;}
     const {data,error}=typeof seasonView!=="undefined"&&seasonView.selected()?{data:seasonView.selected().stats,error:null}:await statsDb.rpc("get_public_player_season_stats");
     if(error) throw error;
     const summary=data||{}, totals=summary.totals||{};

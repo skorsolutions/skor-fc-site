@@ -17,6 +17,9 @@ do $$begin
 end $$;
 reset role;
 insert into public.matches(id,slug,kickoff,home_team,away_team,status,season_id) values('30000000-0000-4000-8000-000000000002','fixture-spring',now()+interval '2 days','SKOR FC','Spring Fixture','scheduled',current_setting('season_test.spring')::uuid);
+insert into public.matches(id,slug,kickoff,home_team,away_team,status,season_id,man_of_match_player_key) values('30000000-0000-4000-8000-000000000003','fixture-spring-final',now()-interval '1 day','SKOR FC','Completed Spring Fixture','final',current_setting('season_test.spring')::uuid,'fixture-b');
+insert into public.match_events(match_id,event_type,half,roster_player_key) values('30000000-0000-4000-8000-000000000003','skor_goal','first','fixture-b');
+update public.matches set man_of_match_player_key='fixture-a' where id='30000000-0000-4000-8000-000000000001';
 insert into public.announcements(title,body,publish_date,season_id) values('Private Spring','Spring members only',current_date,current_setting('season_test.spring')::uuid);
 insert into public.announcements(title,body,publish_date) values('General public','General message',current_date);
 select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","email":"fall@fixture.invalid"}',true);
@@ -35,6 +38,7 @@ select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-00000000
 set local role authenticated;
 do $$declare d jsonb;begin
  d:=public.get_my_team_seasons();if jsonb_array_length(d->'seasons')<>2 or d::text not like '%Private Spring%' then raise exception 'Selected Spring player missing area';end if;
+ if (select x->'record'->>'goals' from jsonb_array_elements(d->'seasons')x where x->>'id'=current_setting('season_test.spring'))<>'1' then raise exception 'Spring personal goals mixed with Fall';end if;
  if not exists(select 1 from public.announcements where title='Private Spring') then raise exception 'Spring announcement missing';end if;
  if not exists(select 1 from public.get_my_upcoming_matches(12) where match_id='30000000-0000-4000-8000-000000000002') then raise exception 'Spring upcoming match missing';end if;
  perform public.save_my_match_availability('30000000-0000-4000-8000-000000000002','going','fixture');
@@ -44,6 +48,7 @@ reset role;
 select set_config('request.jwt.claims','{}',true);set local role anon;
 do $$declare d jsonb;begin
  d:=public.get_public_team_seasons();if jsonb_array_length(d->'seasons')<>1 or d::text like '%Spring 2027%' or d::text like '%Private Fullname%' then raise exception 'Private roster or full name leaked';end if;
+ if (d->'seasons'->0->'stats'->'totals'->>'goals')<>'1' or (d->'seasons'->0->'stats'->'totals'->>'motm')<>'1' then raise exception 'Public Fall stats mixed with Spring';end if;
  if exists(select 1 from public.announcements where title='Private Spring') then raise exception 'Anonymous season announcement leak';end if;
  begin perform public.get_my_team_seasons();raise exception 'Anonymous private portal allowed';exception when insufficient_privilege then null;end;
 end $$;

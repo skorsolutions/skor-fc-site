@@ -76,6 +76,8 @@ jobs:
       - name: Verify public final scores and private discipline on phones and desktop
         run: SKOR_PLAYWRIGHT_PATH="$RUNNER_TEMP/match-browser/node_modules/playwright" node tests/browser-public-results.mjs
 
+      - name: Verify homepage schedule recovery with season controls
+        run: SKOR_PLAYWRIGHT_PATH="$RUNNER_TEMP/match-browser/node_modules/playwright" node tests/browser-home-schedule.mjs
       - name: Verify season roster and portal flows on phones and desktop
         run: SKOR_PLAYWRIGHT_PATH="$RUNNER_TEMP/match-browser/node_modules/playwright" node tests/browser-seasons.mjs
       - name: Verify signed-out deployed Match Center
