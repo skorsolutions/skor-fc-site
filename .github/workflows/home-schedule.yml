@@ -23,4 +23,6 @@ jobs:
             "$RUNNER_TEMP/home-browser/node_modules/.bin/playwright" install --with-deps --only-shell chromium
           fi
       - name: Verify delayed publications on phone and desktop
-        run: SKOR_HOME_LIVE="https://skorfc.net/" SKOR_PLAYWRIGHT_PATH="$RUNNER_TEMP/home-browser/node_modules/playwright" node tests/browser-home-schedule.mjs
+        env:
+          SKOR_HOME_LIVE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'https://skorfc.net/' || '' }}
+        run: SKOR_PLAYWRIGHT_PATH="$RUNNER_TEMP/home-browser/node_modules/playwright" node tests/browser-home-schedule.mjs
