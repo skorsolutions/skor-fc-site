@@ -1,4 +1,4 @@
-# v58.44 — Seasons, selected rosters and historical teams (approved for deployment)
+# v58.44 — Seasons, selected rosters and historical teams (deployed)
 
 2026-12-11 UTC. User requested a season management area, Fall 2026 labeling/history, individual Spring 2027 selection and season-specific portal access without disabling older logins.
 
@@ -8,6 +8,12 @@
 - Captain Schedule and Announcements gain explicit season/audience selectors; season match links synchronize with Payments. Only available-player choices filter by season; historical identity resolution, TEMP fill-ins and TBD numbers remain.
 - Proposed SQL: docs/sql/TEAM-SEASONS.sql. New private lifecycle/snapshot/receipt tables, match/announcement season IDs, guarded APIs/RLS, exact replay/concurrency and membership-aware existing player APIs. Legacy non-event fixtures and current paid memberships become the initial Fall context; no fees, payments, identities or access states are invented/changed. The approved production migration `20261211182746_team_seasons_rosters_and_member_access.sql` was applied on 2026-12-11. Production verification found 20 current Fall 2026 members, 20 publicly listed players and zero private Spring 2027 members. Counts for accounts (21), profiles (23) and match events (103) matched before and after deployment.
 - Source scope: Captain/Player Portal, Home/Squad/Players, shared season module/styles, exact SQL, unit/browser/DB fixtures, workflow/package and docs. All 35 local suites pass. [Feature CI 48846524833](https://github.com/skorsolutions/skor-fc-site/actions/runs/48846524833) passes all 35 suites, native phone/desktop season, homepage, match clock/results flows, and disposable Postgres 17 season/privacy/replay and existing match-result migrations. Source `a51b45b3848e342bc569fbf269d68a729d8ec9c1` is prepared on `feature/team-seasons`, not main. Exact proposed SQL SHA-256 `c190b62636452ce701180a915f139302eea85ce2439d0c80191617809f22865f`. Read-only live check confirms all 20 public roster players match current Fall membership; migration verified in production. All 22 proposed file hashes were checked (documentation finalized separately); no removed files and all original assets remain. [TEAM-SEASONS.md](TEAM-SEASONS.md) documents details and limits.
+
+Cloudflare deployment `87802e25-f543-4aaa-bb4a-7de18aa72afd` serves v58.44 at 100%. Main runs 48848230122, 48848230157 and 48848229956 passed. A live browser rendered the Fall label and season selector. The signed-out database role sees Fall only and a Fall player can still read their match record. Release summary recorded here because the connected GitHub tools do not support commit comments.
+
+**Season management v58.44 is live on SKORFC.net.** Open **Captain Portal → Roster → Seasons & season rosters**, choose **Spring 2027**, select the players, and save. Spring starts private with zero players. Selected players get the Spring area and announcements. Fall players retain their login and match history.
+
+The public site shows **Fall 2026 roster** with all 20 players. When you make Spring current, Fall moves into **Historical teams**. The approved database update is live. All 35 suites and the production checks passed. [Release](https://github.com/skorsolutions/skor-fc-site/commit/c6c7eff6a2cdad2265c5e081c848ddc53ade396e)
 
 # v58.43 — Final scores, penalty results and private discipline (deployed)
 

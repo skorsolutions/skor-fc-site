@@ -1,4 +1,4 @@
-# Seasons and historical rosters — v58.44 (prepared)
+# Seasons and historical rosters — v58.44 (deployed)
 
 The approved production migration `20261211182746_team_seasons_rosters_and_member_access.sql` was applied on 2026-12-11. Production verification found 20 current Fall 2026 members, 20 publicly listed players and zero private Spring 2027 members. Counts for accounts (21), profiles (23) and match events (103) matched before and after deployment.
 
