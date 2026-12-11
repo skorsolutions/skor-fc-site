@@ -1,3 +1,7 @@
+# v58.45 — Open the existing season roster
+
+Entering a saved season tag in Captain Portal offers a button to open that roster. New seasons still start empty. A conflicting tag from another fee group or a concurrent save gets readable guidance. Captain build and shared season form updated with phone and desktop regression coverage. No database change.
+
 # v58.44 — Seasons, selected rosters and historical teams (deployed)
 
 2026-12-11 UTC. User requested a season management area, Fall 2026 labeling/history, individual Spring 2027 selection and season-specific portal access without disabling older logins.
