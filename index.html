@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="skor-build" content="public-home-v58.39-match-periods">
+<meta name="skor-build" content="public-home-v58.44-seasons">
 <title>SKOR FC | Over 30 Soccer in Roswell, Georgia</title>
 <meta name="description" content="SKOR FC is an Over 30 soccer club based in Roswell, Georgia. View our schedule, squad, player season stats, practices, and club updates.">
+<link rel="stylesheet" href="team-seasons.css?v=58.44">
 <style>
 :root{
   --bg:#07080a;
@@ -471,9 +472,10 @@ img{max-width:100%}
   <section class="section squad-section" id="squad">
     <div class="wrap">
       <div class="section-title">
-        <div><div class="eyebrow">2026 Roster</div><h2>The Squad</h2></div>
+        <div><div class="eyebrow" id="homeSeasonLabel">Fall 2026 roster</div><h2>The Squad</h2></div>
         <a class="section-link" href="squad.html">Meet the whole team →</a>
       </div>
+      <div id="homeSeasonPicker" class="season-panel"></div>
       <div class="squad-grid" id="homeSquadGrid">
         <a class="player-card" href="squad.html">
           <div class="player-photo"><span class="new-badge">NEW</span><div class="player-num-bg">2</div><div class="player-avatar">I</div></div>
@@ -572,6 +574,7 @@ img{max-width:100%}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="public-match-clock.js?v=58.39"></script>
+<script src="team-seasons.js?v=58.44"></script>
 <script>
 /*
   SKOR FC 2026 schedule
@@ -583,6 +586,7 @@ const SUPABASE_URL = "https://qwyhcezlgdkzzckysqxi.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable__mYuE5SjQoNrhr6Gtur9Kw_8ifXNFU3";
 const publicDb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
+const homeSeasonView=window.SKORTeamSeasons.mountPublic({client:publicDb,rootId:'homeSeasonPicker',onChange:season=>{if(!season){PUBLIC_ROSTER_HOME=[];document.getElementById('homeSeasonLabel').textContent='Team roster';renderHomeRoster([]);return;}document.getElementById('homeSeasonLabel').textContent=season.name+' roster';PUBLIC_ROSTER_HOME=season.players;renderHomeRoster(season.players);}});
 let PUBLIC_FIELDS_HOME=[],PUBLIC_ROSTER_HOME=[];
 const HOME_FALLBACK_ROSTER=[
   {player_key:"2-Ivan",display_name:"Ivan",jersey_number:2,position:"Defence",bio:"Bio pending.",is_new:true},
@@ -595,10 +599,11 @@ const HOME_FALLBACK_ROSTER=[
 function publicEsc(v){return String(v??"").replace(/[&<>"']/g,s=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[s]));}
 function firstInitial(v){return String(v||"?").trim().charAt(0).toUpperCase()||"?";}
 function renderHomeRoster(rows){
-  const grid=document.getElementById("homeSquadGrid");if(!grid)return;const list=(rows||[]).slice(0,6);if(!list.length)return;
+  const grid=document.getElementById("homeSquadGrid");if(!grid)return;const list=(rows||[]).slice(0,6);if(!list.length){grid.innerHTML='<p>No players published for this season yet.</p>';return;}
   grid.innerHTML=list.map(p=>`<a class="player-card" href="squad.html"><div class="player-photo">${p.is_new?'<span class="new-badge">NEW</span>':''}<div class="player-num-bg">${publicEsc(p.jersey_number)}</div>${p.photo_url?`<img class="public-player-photo" src="${publicEsc(p.photo_url)}" alt="${publicEsc(p.display_name)}">`:''}<div class="player-avatar">${publicEsc(firstInitial(p.display_name))}</div></div><div class="player-info"><div class="player-no">#${publicEsc(p.jersey_number)}</div><h3>${publicEsc(p.display_name)}</h3><div class="player-pos">${publicEsc(p.position||"Player")}</div><div class="player-bio">${publicEsc(p.bio||"Bio pending.")}</div></div></a>`).join("");
 }
 async function loadPublicRosterHome(){
+  if(typeof homeSeasonView!=="undefined"){await homeSeasonView.refresh();return;}
   try{const {data,error}=await publicDb.from("public_roster").select("player_key,display_name,jersey_number,position,bio,is_new,photo_url,sort_order,created_at").order("sort_order",{ascending:true}).order("created_at",{ascending:true});if(error)throw error;if(data){PUBLIC_ROSTER_HOME=data;if(data.length)renderHomeRoster(data);}}catch(err){console.info("Public roster fallback:",err?.message||err);}
 }
 function homePublicName(name,rosterNumber){const found=PUBLIC_ROSTER_HOME.find(p=>String(p.jersey_number)===String(rosterNumber||""));if(found)return found.display_name;const raw=String(name||"").trim();return raw?raw.split(/\s+/)[0]:"";}
@@ -641,6 +646,7 @@ async function loadPublicAnnouncements(){
   const {data,error}=await publicDb
     .from("announcements")
     .select("id,type,publish_date,title,body")
+    .is("season_id",null)
     .eq("active",true)
     .lte("publish_date",today)
     .order("publish_date",{ascending:false})

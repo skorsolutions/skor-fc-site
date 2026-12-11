@@ -1,7 +1,7 @@
 name: Match periods and post-game recording
 on:
   push:
-    branches: [main, feature/match-periods, feature/post-match-penalties, feature/post-match-goals]
+    branches: [main, feature/match-periods, feature/post-match-penalties, feature/post-match-goals, feature/team-seasons]
   pull_request:
 jobs:
   database:
@@ -29,6 +29,30 @@ jobs:
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f tests/fixtures/public-results-bootstrap.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f docs/sql/PUBLIC-MATCH-RESULTS.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f tests/verify-public-results-db.sql
+  seasons-database:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: fixture-only
+        ports: [5432:5432]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify season membership and historical/privacy boundaries in disposable Postgres
+        env:
+          PGPASSWORD: fixture-only
+        run: |
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f tests/fixtures/tiebreaks-bootstrap.sql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f docs/sql/MATCH-TIEBREAKS.sql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f tests/fixtures/seasons-bootstrap.sql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f docs/sql/TEAM-SEASONS.sql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f tests/verify-seasons-db.sql
   browser-and-unit:
     timeout-minutes: 8
     runs-on: ubuntu-24.04
@@ -52,6 +76,10 @@ jobs:
       - name: Verify public final scores and private discipline on phones and desktop
         run: SKOR_PLAYWRIGHT_PATH="$RUNNER_TEMP/match-browser/node_modules/playwright" node tests/browser-public-results.mjs
 
+      - name: Verify homepage schedule recovery with season controls
+        run: SKOR_PLAYWRIGHT_PATH="$RUNNER_TEMP/match-browser/node_modules/playwright" node tests/browser-home-schedule.mjs
+      - name: Verify season roster and portal flows on phones and desktop
+        run: SKOR_PLAYWRIGHT_PATH="$RUNNER_TEMP/match-browser/node_modules/playwright" node tests/browser-seasons.mjs
       - name: Verify signed-out deployed Match Center
         if: github.ref == 'refs/heads/main'
         run: SKOR_PLAYWRIGHT_PATH="$RUNNER_TEMP/match-browser/node_modules/playwright" SKOR_RESULTS_LIVE=https://skorfc.net node tests/browser-public-results.mjs
