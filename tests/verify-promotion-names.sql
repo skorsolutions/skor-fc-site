@@ -11,7 +11,7 @@ begin
   if saved.full_name is distinct from 'Anne-Marie Guest' or saved.preferred_name is distinct from 'Annie' then raise exception 'promotion did not clean both names'; end if;
   if saved.player_key <> 'fixture-promoted-name' then raise exception 'identity changed'; end if;
   update public.team_roster set is_guest=false where id=player;
-  if skor_private.regular_roster_name('Temple Guest') is distinct from 'Temple Guest' or skor_private.regular_roster_name('TEMP') is not null then raise exception 'name boundary or fallback regression'; end if;
+  if skor_private.regular_roster_name('Temple Guest') is distinct from 'Temple Guest' or skor_private.regular_roster_name('Casey Guest/TEMP') is distinct from 'Casey' or skor_private.regular_roster_name('TEMP') is not null then raise exception 'name boundary or fallback regression'; end if;
   update public.team_roster set is_guest=true,full_name='(TEMP)' where id=player;
   begin
     update public.team_roster set is_guest=false where id=player;
