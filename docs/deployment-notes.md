@@ -1,3 +1,7 @@
+# v58.46 — Clean roster names on promotion (prepared)
+    
+The regular-season promotion keeps the player ID and cleans both roster names. Explicit Guest and TEMP annotations are removed. A surname such as Guest remains intact. Marker-only field names fall back to the usual display name. The captain form explains the change. The proposed migration is docs/sql/CLEAN-PROMOTED-NAMES.sql. It acts on future promotions. Disposable Postgres regression coverage checks both fields, ordinary surnames, repeat updates, and rollback on missing names. Production migration pending approval.
+
 # v58.45 — Open the existing season roster
 
 Entering a saved season tag in Captain Portal offers a button to open that roster. New seasons still start empty. A conflicting tag from another fee group or a concurrent save gets readable guidance. Captain build and shared season form updated with phone and desktop regression coverage. No database change.
