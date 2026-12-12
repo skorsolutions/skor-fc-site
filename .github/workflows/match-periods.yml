@@ -53,6 +53,8 @@ jobs:
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f tests/fixtures/seasons-bootstrap.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f docs/sql/TEAM-SEASONS.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f tests/verify-seasons-db.sql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f docs/sql/CLEAN-PROMOTED-NAMES.sql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f tests/verify-promotion-names.sql
   browser-and-unit:
     timeout-minutes: 8
     runs-on: ubuntu-24.04
