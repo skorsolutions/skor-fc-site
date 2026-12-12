@@ -17,7 +17,9 @@ begin
     candidate := regexp_replace(candidate, '^(?:' || enclosed || '(?:' || separator || ')?|' || role_word || separator || ')\s*', '', 'i');
     candidate := regexp_replace(candidate, '\s*(?:(?:' || separator || ')?' || enclosed || '|' || separator || role_word || ')$', '', 'i');
     -- Unpunctuated TEMP is also a conventional staff-entered marker.
-    candidate := regexp_replace(candidate, '^(?:temp|guest\s*/\s*temp|temp\s*/\s*guest)\s+|\s+(?:temp|guest\s*/\s*temp|temp\s*/\s*guest)$', '', 'gi');
+    if candidate = previous then
+      candidate := regexp_replace(candidate, '^(?:temp|guest\s*/\s*temp|temp\s*/\s*guest)\s+|\s+(?:temp|guest\s*/\s*temp|temp\s*/\s*guest)$', '', 'gi');
+    end if;
     candidate := btrim(candidate);
     exit when candidate = previous;
   end loop;
